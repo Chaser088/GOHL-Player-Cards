@@ -1,0 +1,57 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.cm as cm
+import matplotlib.colors as mcolors
+
+# Load your data
+df = pd.read_csv("/Users/chasewindsor/COde/GOJHL Data/GOJHL DATA 2024_25 - Corrected Final Clean.csv")
+
+# Ask for player name
+player_name = input("Enter a player's name (or 'exit' to quit): ")
+
+# Exit condition
+if player_name.lower() == 'exit':
+    exit()
+
+# Find the player row
+player_data = df[df['Player'].str.lower() == player_name.lower()]
+if player_data.empty:
+    print(f"Player '{player_name}' not found.")
+    exit()
+
+player_data = player_data.iloc[0]
+
+# Get player info
+team = player_data.get("Team", "N/A")
+position = player_data.get("Position", "N/A")
+dob = player_data.get("Date of birth", "N/A")
+
+# Identify only percentile columns dynamically
+percentile_cols = [col for col in df.columns if 'Percentile' in col]
+
+# Pull the player's percentile values and labels
+percentiles = [player_data[col] for col in percentile_cols]
+
+stat_labels = [col.replace('Percentile - ', '') for col in percentile_cols]
+
+# Colormap with blue for 100, red for 0
+from matplotlib import colormaps
+cmap = colormaps['RdBu_r']  # The _r means "reversed"
+colors = [cmap(1 - (p / 100)) for p in percentiles]  # Invert for blue=high, red=low
+
+# Create horizontal bar chart
+fig, ax = plt.subplots(figsize=(10, len(stat_labels) * 0.4))
+bars = ax.barh(stat_labels, percentiles, color=colors, edgecolor='black')
+
+# Baseline line at 50
+ax.axvline(50, color='gray', linestyle='--')
+
+# Set axis limits
+ax.set_xlim(0, 100)
+ax.set_xlabel('Percentile')
+ax.set_title(f"{player_name} | {position} | {team} | DOB: {dob}", fontsize=12, weight='bold', pad=20)
+
+# Adjust layout and show
+plt.tight_layout()
+plt.gca().invert_yaxis()
+plt.show()

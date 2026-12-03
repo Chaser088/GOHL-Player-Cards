@@ -1,0 +1,105 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.cm as cm
+import numpy as np
+
+# Load data
+df = pd.read_csv("/Users/chasewindsor/COde/GOJHL Data/GOJHL DATA - 2024_25 Final.csv")
+
+# Get user input
+player_name = input("Enter a player's name (or 'exit' to quit): ")
+if player_name.lower() == 'exit':
+    exit()
+
+# Find the player
+player_row = df[df['Player'].str.lower() == player_name.lower()]
+if player_row.empty:
+    print("Player not found.")
+    exit()
+
+# Get info for title
+position = player_row['Position'].values[0]
+team = player_row['Team'].values[0]
+dob = player_row['Date of birth'].values[0] if 'Date of birth' in player_row.columns else 'N/A'
+
+# Ordered stat list with top spacers and section spacers
+percentile_order = [
+    '',  # top spacer
+    'Percentile - Star Index',
+    'Percentile - Two-Way Impact',
+    'Percentile - Supression Score',
+    '',  # section break
+    'Percentile - Points',
+    'Percentile - % Points Secondary',
+    'Percentile - Points Per Game',
+    'Percentile - Goals Per Game',
+    'Percentile - First assist',
+    'Percentile - Scoring chances',
+    'Percentile - Plus/Minus',
+    '',  # section break
+    'Percentile - xG',
+    'Percentile - xG/GP',
+    'Percentile - xG/60',
+    'Percentile - xG Deficit',
+    'Percentile - Goal Performance',
+    'Percentile - Weighted Underperformance',
+    '',  # section break
+    "Percentile - Opponent's xG when on ice",
+    'Percentile - Opp xG/GP',
+    'Percentile - Opp xG/60',
+    '',  # section break
+    'Percentile - Penalties drawn',
+    'Percentile - Penalties Drawn/GP',
+    'Percentile - Hits',
+    'Percentile - Shots',
+    'Percentile - Shooting Percentage',
+    'Percentile - Shots/GP',
+    '',  # section break
+    'Percentile - CORSI for, %',
+    'Percentile - Fenwick for, %',
+    '',  # section break
+    'Percentile - TOI/GP'
+]
+
+# Pull data and labels
+percentiles = []
+labels = []
+for stat in percentile_order:
+    if stat == '':
+        percentiles.append(None)
+        labels.append('')
+    else:
+        value = player_row[stat].values[0] if stat in player_row else None
+        percentiles.append(value)
+        labels.append(stat.replace('Percentile - ', ''))
+
+# Color mapping
+norm = plt.Normalize(0, 100)
+cmap = cm.get_cmap("coolwarm_r")  # reversed so blue = good
+colors = ["white" if p is None else cmap(norm(p)) for p in percentiles]
+
+# Plot setup
+fig, ax = plt.subplots(figsize=(10, 14))
+bars = ax.barh(labels, [0 if p is None else p for p in percentiles], color=colors, edgecolor='black')
+
+# Add labels
+for bar, value in zip(bars, percentiles):
+    if value is not None:
+        ax.text(bar.get_width() + 1, bar.get_y() + bar.get_height()/2, f'{value:.1f}', va='center', fontsize=8)
+
+# Divider lines
+for idx, label in enumerate(labels):
+    if label == '':
+        ax.axhline(idx - 0.5, color='black', linewidth=2)
+
+# Title
+ax.set_title(f"{player_name} | {position} | {team} | DOB: {dob}", fontsize=13, fontweight='bold', pad=10)
+
+# Style and limits
+ax.set_xlim(0, 100)
+ax.set_xlabel("Percentile")
+ax.invert_yaxis()
+
+# Clean layout
+plt.subplots_adjust(top=0.92, bottom=0.04, left=0.25, right=0.95, hspace=0.1)
+plt.show()

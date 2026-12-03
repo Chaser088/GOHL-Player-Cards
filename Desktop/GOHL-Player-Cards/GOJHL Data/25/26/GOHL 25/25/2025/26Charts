@@ -1,0 +1,92 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib import colormaps
+
+# Load your data (use the second row as header)
+df = pd.read_csv("/Users/chasewindsor/COde/GOJHL Data/GOHL Data 2025_26 - 2026 Data.csv", header=0)
+
+# Clean percentile columns
+for col in df.columns:
+    if 'Percentile' in col:
+        df[col] = (
+            df[col]
+            .astype(str)
+            .str.replace('%', '', regex=False)
+            .str.strip()
+        )
+        df[col] = pd.to_numeric(df[col], errors='coerce')
+
+# Convert all percentile columns to numeric
+for col in df.columns:
+    if 'Percentile' in col:
+        df[col] = pd.to_numeric(df[col], errors='coerce')
+
+
+# Drop unnamed junk columns
+df = df.loc[:, ~df.columns.str.contains('^Unnamed')]
+
+print(df.head())
+print(df.columns)  # just to visually confirm you see 'Player', 'Team', etc.
+
+# Ask for player name
+player_name = input("Enter a player's name (or 'exit' to quit): ")
+
+# Exit condition
+if player_name.lower() == 'exit':
+    exit()
+
+# Find the player row (case-insensitive, strip spaces just in case)
+df['Player'] = df['Player'].astype(str).str.strip()
+player_data = df[df['Player'].str.lower() == player_name.lower()]
+
+if player_data.empty:
+    print(f"Player '{player_name}' not found.")
+    exit()
+
+player_data = player_data.iloc[0]
+
+# Get player info
+team = player_data.get("Team", "N/A")
+position = player_data.get("Position", "N/A")
+dob = player_data.get("Date of birth", "N/A")
+
+# Identify only percentile columns dynamically
+percentile_cols = [col for col in df.columns if 'Percentile' in col]
+
+# Pull the player's percentile values and labels
+invert_cols = {
+    'Pen/60 Percentile',
+    '% Points Secondary Percentile',
+    'OxG/60 Percentile'
+}
+
+percentiles = []
+for col in percentile_cols:
+    p = pd.to_numeric(player_data[col], errors='coerce')
+    if pd.isna(p):
+        p = 0
+    if col in invert_cols:
+        p = 100 - p
+    percentiles.append(p)
+stat_labels = [col.replace('Percentile - ', '') for col in percentile_cols]
+
+# Colormap with blue for 100, red for 0
+cmap = colormaps['RdBu']
+colors = [cmap((p / 100)) for p in percentiles]  # Invert for blue=high, red=low
+
+# Create horizontal bar chart
+fig, ax = plt.subplots(figsize=(10, len(stat_labels) * 0.4))
+bars = ax.barh(stat_labels, percentiles, color=colors, edgecolor='black')
+
+# Baseline line at 50
+ax.axvline(50, color='gray', linestyle='--')
+
+# Set axis limits
+ax.set_xlim(0, 100)
+ax.set_xlabel('Percentile')
+ax.set_title(f"{player_name} | {position} | {team} | DOB: {dob}", fontsize=12, weight='bold', pad=20)
+
+# Adjust layout and show
+plt.tight_layout()
+plt.gca().invert_yaxis()
+plt.show()
