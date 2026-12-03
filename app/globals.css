@@ -310,31 +310,6 @@ section h3 {
   text-align: center;
 }
 
-.ring svg {
-  width: 76px;
-  height: 76px;
-}
-
-.ring-track,
-.ring-value {
-  fill: none;
-  stroke-width: 6;
-}
-
-.ring-track {
-  stroke: var(--line);
-}
-
-.ring-value {
-  stroke-linecap: round;
-}
-
-.ring text {
-  font-size: 20px;
-  font-weight: 700;
-  fill: var(--ink);
-}
-
 .split {
   display: grid;
   grid-template-columns: 1fr 1fr;
